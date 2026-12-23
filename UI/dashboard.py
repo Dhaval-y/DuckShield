@@ -2,12 +2,26 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 from datetime import datetime
+import ctypes
 import sqlite3
 import shutil
 import os
 
 
+# Project root, so paths work from any folder
+BASE_DIR = os.path.dirname(
+    os.path.dirname(
+        os.path.abspath(__file__)
+    )
+)
+
+
 class Dashboard:
+
+    # Must match MUTEX_NAME in Detectors/keystroke_monitor.py
+    MONITOR_MUTEX = "DuckShieldMonitor"
+
+    STATUS_INTERVAL = 2000  # milliseconds
 
     def __init__(self):
 
@@ -138,7 +152,7 @@ class Dashboard:
 
         self.status_label = tk.Label(
             self.root,
-            text="🟢 Monitoring Status : ACTIVE",
+            text="Monitoring Status : CHECKING",
             font=("Arial", 12, "bold")
         )
 
@@ -386,15 +400,102 @@ class Dashboard:
             padx=10,
             pady=10
         )
-        
-        
+
+        self.create_table()
 
         self.refresh_data()
+
+        self.update_status()
 
     def get_connection(self):
 
         return sqlite3.connect(
-            "database/incidents.db"
+            os.path.join(
+                BASE_DIR,
+                "database",
+                "incidents.db"
+            )
+        )
+
+    def create_table(self):
+
+        # Same schema as database/db_manager.py, so the
+        # dashboard can open before the monitor has ever run
+
+        conn = self.get_connection()
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS incidents (
+
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                timestamp TEXT NOT NULL,
+
+                threat_level TEXT NOT NULL,
+
+                threat_score INTEGER NOT NULL,
+
+                reasons TEXT NOT NULL
+            )
+            """
+        )
+
+        conn.commit()
+        conn.close()
+
+    def is_monitor_running(self):
+
+        SYNCHRONIZE = 0x00100000
+        ERROR_ACCESS_DENIED = 5
+
+        kernel32 = ctypes.WinDLL(
+            "kernel32",
+            use_last_error=True
+        )
+
+        kernel32.OpenMutexW.restype = ctypes.c_void_p
+
+        handle = kernel32.OpenMutexW(
+            SYNCHRONIZE,
+            False,
+            self.MONITOR_MUTEX
+        )
+
+        if handle:
+
+            kernel32.CloseHandle(
+                ctypes.c_void_p(handle)
+            )
+
+            return True
+
+        # The mutex exists but belongs to an elevated monitor
+
+        return (
+            ctypes.get_last_error()
+            == ERROR_ACCESS_DENIED
+        )
+
+    def update_status(self):
+
+        if self.is_monitor_running():
+
+            self.status_label.config(
+                text="Monitoring Status : ACTIVE",
+                fg="green"
+            )
+
+        else:
+
+            self.status_label.config(
+                text="Monitoring Status : STOPPED",
+                fg="red"
+            )
+
+        self.root.after(
+            self.STATUS_INTERVAL,
+            self.update_status
         )
 
     def refresh_data(self):
@@ -555,11 +656,6 @@ class Dashboard:
 
         cursor = conn.cursor()
 
-        print("Search =", search_text)
-        print("Filter =", selected_filter)
-        print("Query =", query)
-        print("Params =", params)
-
         cursor.execute(
             "DELETE FROM incidents"
         )
@@ -575,7 +671,7 @@ class Dashboard:
         try:
 
             os.makedirs(
-                "exports",
+                os.path.join(BASE_DIR, "exports"),
                 exist_ok=True
             )
 
@@ -584,11 +680,13 @@ class Dashboard:
             )
 
             source = os.path.join(
+                BASE_DIR,
                 "logs",
                 "incident_log.csv"
             )
 
             destination = os.path.join(
+                BASE_DIR,
                 "exports",
                 f"incidents_{timestamp}.csv"
             )
@@ -615,7 +713,7 @@ class Dashboard:
         try:
 
             os.makedirs(
-                "exports",
+                os.path.join(BASE_DIR, "exports"),
                 exist_ok=True
             )
 
@@ -624,11 +722,13 @@ class Dashboard:
             )
 
             source = os.path.join(
+                BASE_DIR,
                 "logs",
                 "incident_log.txt"
             )
 
             destination = os.path.join(
+                BASE_DIR,
                 "exports",
                 f"incidents_{timestamp}.txt"
             )

@@ -61,7 +61,7 @@ If PowerShell refuses to run the activation script, skip activation and use `.\.
 
 ## Quick start
 
-Run all commands **from the project root**, because the database and log paths are relative to it.
+Run these commands from the project root. The database and logs are always stored inside the project folder, wherever you launch from.
 
 1. Start the monitor:
 
@@ -77,7 +77,7 @@ Run all commands **from the project root**, because the database and log paths a
    python -m UI.dashboard
    ```
 
-Run the monitor at least once before opening the dashboard. The monitor creates the database that the dashboard reads.
+You can open the dashboard before or after starting the monitor.
 
 ### Try it safely
 
@@ -158,9 +158,10 @@ The monitor prints each threat with its level, score and reasons, plus the full 
 | Statistics | Shows the number of incidents, the latest level and score, and a count per level. These reflect the **current search and filter**, not always the full history |
 | Search | Type to match text in the Reasons column, for example `powershell` or `Win+R` |
 | Filter | Choose ALL, LOW, MEDIUM, HIGH or CRITICAL. Works together with Search |
-| Refresh | Reloads data. The dashboard does not update by itself, so click this to see new incidents |
+| Refresh | Reloads incidents. The incident list does not update by itself, so click this to see new incidents |
 | Export CSV / Export TXT | Copies the full log file to `exports/incidents_<date>_<time>.csv` or `.txt`. Search and filter are not applied |
-| Clear Database | Currently does not work. See [Known issues](#known-issues-and-limitations) for a workaround |
+| Clear Database | Permanently deletes all incidents from the database after you confirm. The log files are kept |
+| Monitoring Status | Shows ACTIVE while the monitor is running and STOPPED otherwise. Updates every 2 seconds |
 
 ## How threats are scored
 
@@ -274,16 +275,9 @@ DuckShield/
 
 ### Bugs
 
-- **Clear Database fails.** After you confirm, the console shows a `NameError` and nothing is deleted. To clear the database, run this from the project root:
-
-  ```powershell
-  python -c "from database.db_manager import DBManager; DBManager().clear_database()"
-  ```
-
 - **Repeated incidents.** During fast typing, each key press above the threshold is saved as its own incident. After three suspicious commands, *every* key press is saved as a MEDIUM incident until 30 seconds after the last command. Logs can grow quickly.
 - **Terminating an unknown process does nothing.** For a HIGH threat with no mapped process, **TERMINATE** tries to close a process named "None".
 - **Termination is not verified.** The console prints `[ACTION] Terminated` even if `taskkill` failed.
-- **The monitoring status is not live.** The dashboard always shows "ACTIVE", even when the monitor is stopped.
 
 ### Limitations
 
@@ -301,8 +295,6 @@ DuckShield/
 | Problem | Solution |
 |---|---|
 | `ModuleNotFoundError: No module named 'keyboard'` | Run `pip install keyboard==0.13.5` in the environment you are using |
-| `no such table: incidents` | Start `python main.py` once, then open the dashboard |
-| `unable to open database file` | Run the command from the project root |
 | Dashboard shows no new incidents | Click **Refresh**, set Filter to ALL and clear Search |
 | Export error about a missing log file | Run the monitor first. The TXT log is only created after the first incident |
 | Keys are missed in an administrator window, or a process will not close | Run the terminal as administrator, then start the monitor |

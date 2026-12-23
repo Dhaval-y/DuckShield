@@ -101,7 +101,7 @@ class ProcessKiller:
             "HIGH",
             "CRITICAL"
                 }:
-            return
+             return
 
         print(
             "[DEBUG] Popup Object Created"

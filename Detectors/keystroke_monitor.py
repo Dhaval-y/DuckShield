@@ -1,3 +1,5 @@
+import ctypes
+
 import keyboard
 
 from Detectors.speed_detector import SpeedDetector
@@ -12,6 +14,9 @@ from response.process_killer import ProcessKiller
 
 
 class KeystrokeMonitor:
+
+    # Must match MONITOR_MUTEX in UI/dashboard.py
+    MUTEX_NAME = "DuckShieldMonitor"
 
     IGNORED_KEYS = {
         "shift",
@@ -219,6 +224,15 @@ class KeystrokeMonitor:
             )
 
     def start(self):
+
+        # Lets the dashboard see that the monitor is running.
+        # Windows releases it when this process exits.
+
+        ctypes.windll.kernel32.CreateMutexW(
+            None,
+            False,
+            self.MUTEX_NAME
+        )
 
         print(
             "DuckShield Started..."

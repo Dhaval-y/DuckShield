@@ -1,10 +1,19 @@
+import os
 import sqlite3
 from datetime import datetime
 
 
+# Project root, so paths work from any folder
+BASE_DIR = os.path.dirname(
+    os.path.dirname(
+        os.path.abspath(__file__)
+    )
+)
+
+
 class DBManager:
 
-    def __init__(self, db_path="database/incidents.db"):
+    def __init__(self, db_path=os.path.join(BASE_DIR, "database", "incidents.db")):
 
         self.db_path = db_path
 

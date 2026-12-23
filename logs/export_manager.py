@@ -3,12 +3,20 @@ import os
 from datetime import datetime
 
 
+# Project root, so paths work from any folder
+BASE_DIR = os.path.dirname(
+    os.path.dirname(
+        os.path.abspath(__file__)
+    )
+)
+
+
 class ExportManager:
 
     def __init__(
         self,
-        txt_path="logs/incident_log.txt",
-        csv_path="logs/incident_log.csv"
+        txt_path=os.path.join(BASE_DIR, "logs", "incident_log.txt"),
+        csv_path=os.path.join(BASE_DIR, "logs", "incident_log.csv")
     ):
 
         self.txt_path = txt_path
